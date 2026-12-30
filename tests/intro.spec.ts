@@ -1,4 +1,13 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function expectDirectSearch(page: Page) {
+  // Check immediately, so an assertion can't pass by waiting out the intro.
+  const opening = await page
+    .locator("header")
+    .evaluate((element) => element.classList.contains("opening"));
+  expect(opening).toBe(false);
+  await expect(page.getByRole("textbox")).toBeVisible();
+}
 
 for (const width of [320, 1366]) {
   test(
@@ -70,8 +79,40 @@ for (const width of [320, 1366]) {
 test("reduced motion opens the directory immediately", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator("header")).not.toHaveClass("opening");
-  await expect(page.getByRole("textbox")).toBeVisible();
+  await expectDirectSearch(page);
+});
+
+test("refreshing mid-intro and reopening in a new tab skip it", async ({
+  page,
+  context,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("header")).toHaveClass("opening");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expectDirectSearch(page);
+
+  const tab = await context.newPage();
+  await tab.goto("/", { waitUntil: "domcontentloaded" });
+  await expectDirectSearch(tab);
+});
+
+test("opening examples first leads directly to search", async ({ page }) => {
+  await page.goto("/?review");
+  await page.getByRole("link", { name: "Company search" }).click();
+  await expectDirectSearch(page);
+});
+
+test("blocked browser storage keeps search accessible", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage disabled", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expectDirectSearch(page);
 });
 
 test("the search shortcut skips the opening", async ({ page }) => {

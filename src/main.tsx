@@ -37,6 +37,24 @@ const params = new URLSearchParams(location.search);
 const initial = lookupExample(params.get("case"));
 const Guide = lazy(() => import("./Guide"));
 
+// Record entry before rendering either route, even if the intro is interrupted.
+function recordFirstVisit() {
+  try {
+    const key = "filesure.visited";
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+    const [navigation] = performance.getEntriesByType("navigation");
+    return (
+      !(navigation instanceof PerformanceNavigationTiming) ||
+      navigation.type === "navigate"
+    );
+  } catch {
+    // If the browser can't remember visits, avoid replaying the intro.
+    return false;
+  }
+}
+const firstVisit = recordFirstVisit();
+
 const examples = [
   "Manthna Logistcs Pvt Ltd",
   "Everline Foods",
@@ -132,6 +150,7 @@ function Modal({
 function App({ index }: { index: ReturnType<typeof parse> }) {
   const [opening, setOpening] = useState(
     () =>
+      firstVisit &&
       !initial &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       CSS.supports("width", "1cqw") &&
@@ -140,7 +159,14 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
   useEffect(() => {
     if (!opening) return;
     const finish = () => setOpening(false);
-    const events = ["pointerdown", "keydown", "wheel", "focusin", "scroll"];
+    const events = [
+      "pointerdown",
+      "keydown",
+      "wheel",
+      "focusin",
+      "scroll",
+      "pagehide",
+    ];
     for (const event of events) window.addEventListener(event, finish);
     return () => {
       for (const event of events) window.removeEventListener(event, finish);
