@@ -4,7 +4,6 @@ test-results/
 playwright-report/
 .env*
 *.local
-FileSure-Kiro-Brief.md
 .ai-private/
 
 .hosting/

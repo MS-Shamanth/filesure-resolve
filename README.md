@@ -45,3 +45,12 @@ npm run dev
 5. **Render evidence.** [main.tsx](src/main.tsx) owns interaction state. [Guide.tsx](src/Guide.tsx) loads on demand for interactive examples. Example URLs carry fixed keys. The app keeps typed searches in memory and only stores bookmarked CINs locally.
 
 A linear scan over this fixed directory keeps the rules inspectable and avoids a search service. The parser expects 600 fictional rows. Numeric input assumes a CIN because the supplied names contain no digits. The input limit is 160 characters. One mixed lookup accepts a single identifier, including conventional grouped formats. There is no official verification or inference about real companies.
+
+## Original AI conversations
+
+[Planning chat](https://chatgpt.com/share/6b34da1b-3778-83e8-99df-722dd932e642) · [Codex session](https://chatgpt.com/s/cx_6b34da57ab7881919b8affd3d0ef2819)
+
+- [Planning messages](ai-chats/01-filesure-search-strategy.md) include the request that produced the [brief](FileSure-Kiro-Brief.md) and [offline audit](filesure-audit.mjs). The uploaded data is [companies.csv](companies.csv).
+- [Codex messages](ai-chats/02-codex.md) cover implementation, reviews and publication through the export point. [The original pasted attachment](ai-chats/02-codex-pasted-text.md) accompanies the first message.
+
+The Markdown files are direct exports of the visible user and assistant messages from the conversation records. Only the message headings and separators were added. Tool logs are excluded. Generated attachment links inside the original messages refer to the original chat environment. The files above are available directly in this repository.
