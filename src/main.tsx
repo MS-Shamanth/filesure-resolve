@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import "./intro.css";
 import logo from "./mark.svg";
 import csv from "../companies.csv?raw";
 import { parse, search, limit, type Company } from "./search";
@@ -129,6 +130,23 @@ function Modal({
 }
 
 function App({ index }: { index: ReturnType<typeof parse> }) {
+  const [opening, setOpening] = useState(
+    () =>
+      !initial &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      CSS.supports("width", "1cqw") &&
+      CSS.supports("height", "1dvh"),
+  );
+  useEffect(() => {
+    if (!opening) return;
+    const finish = () => setOpening(false);
+    const events = ["pointerdown", "keydown", "wheel", "focusin", "scroll"];
+    for (const event of events) window.addEventListener(event, finish);
+    return () => {
+      for (const event of events) window.removeEventListener(event, finish);
+    };
+  }, [opening]);
+
   const [input, setInput] = useState(initial?.input ?? ""),
     [state, setState] = useState(initial?.state ?? ""),
     [status, setStatus] = useState(initial?.status ?? ""),
@@ -236,11 +254,19 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
   );
   return (
     <>
-      <header>
+      <header className={opening ? "opening" : undefined}>
         <div className="wrap">
-          <a href="./" className="brand">
+          <a
+            href="./"
+            className="brand"
+            onAnimationEnd={(event) => {
+              if (event.animationName === "brand-arrive") setOpening(false);
+            }}
+          >
             <img src={logo} alt="" />
-            FileSure
+            <span className="wordmark">
+              <span>FileSure</span>
+            </span>
           </a>
           <nav>
             <button

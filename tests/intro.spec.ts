@@ -1,0 +1,75 @@
+import { test, expect } from "@playwright/test";
+
+for (const width of [320, 1366]) {
+  test(
+    "logo opens at the centre and lands in the header at " + width,
+    async ({ page }) => {
+      const height = 768;
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      // Sample the real CSS timeline without relying on wall-clock sleeps.
+      await page.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const style = document.createElement("style");
+          style.textContent = "* { animation-play-state: paused !important }";
+          document.head.append(style);
+        });
+      });
+      await page.goto("/");
+      await expect(page.locator("header")).toHaveClass("opening");
+      await page.evaluate(() => document.fonts.ready);
+      const sample = (ms: number) =>
+        page.evaluate((time) => {
+          for (const animation of document.getAnimations())
+            animation.currentTime = time;
+          const rect = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect();
+          const icon = rect(".brand img");
+          const brand = rect(".brand");
+          return {
+            centre: brand.x + brand.width / 2,
+            iconX: icon.x + icon.width / 2,
+            iconY: icon.y + icon.height / 2,
+            size: icon.width,
+            wordOffset: rect(".wordmark span").right - rect(".wordmark").left,
+            width: document.documentElement.scrollWidth,
+          };
+        }, ms);
+
+      const start = await sample(310);
+      expect(start.width).toBe(width);
+      expect(start.iconX).toBeCloseTo(width / 2, 0);
+      expect(start.iconY).toBeCloseTo(height / 2, 0);
+      expect(start.wordOffset).toBeLessThan(0);
+      const expanded = await sample(1050);
+      expect(expanded.centre).toBeCloseTo(width / 2, 0);
+      expect(expanded.iconX).toBeLessThan(start.iconX);
+      expect(expanded.wordOffset).toBeGreaterThan(100);
+
+      const docked = await sample(1850);
+      expect(docked.iconY).toBeLessThan(40);
+      expect(docked.size).toBeLessThan(start.size / 2);
+      await page.evaluate(() =>
+        document.getAnimations().forEach((a) => a.finish()),
+      );
+      await expect(page.locator("header")).not.toHaveClass("opening");
+      expect((await sample(0)).iconX).toBeCloseTo(docked.iconX, 0);
+      await expect(page.getByRole("textbox")).toBeVisible();
+    },
+  );
+}
+
+test("reduced motion opens the directory immediately", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("header")).not.toHaveClass("opening");
+  await expect(page.getByRole("textbox")).toBeVisible();
+});
+
+test("the search shortcut skips the opening", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("header")).toHaveClass("opening");
+  await page.keyboard.press("/");
+  await expect(page.getByRole("textbox")).toBeFocused();
+});

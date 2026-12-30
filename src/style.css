@@ -78,6 +78,7 @@ footer {
   height: 72px;
 }
 .brand {
+  --mark-size: 34px;
   font-size: 26px;
   color: #0c2044;
   letter-spacing: -1.2px;
@@ -85,7 +86,8 @@ footer {
   gap: 5px;
 }
 .brand img {
-  width: 34px;
+  width: var(--mark-size);
+  height: var(--mark-size);
 }
 nav {
   gap: 23px;
@@ -675,9 +677,7 @@ footer svg {
   }
   .brand {
     font-size: 21px;
-  }
-  .brand img {
-    width: 28px;
+    --mark-size: 28px;
   }
   nav {
     font-size: 12px;

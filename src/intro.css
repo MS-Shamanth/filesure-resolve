@@ -1,0 +1,82 @@
+/* Animate the actual header link. The centred header wrapper supplies the
+   horizontal distance to the viewport centre, even on wide screens. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .opening {
+    overflow-x: clip;
+  }
+
+  .opening .wrap {
+    container-type: size;
+  }
+
+  .opening .brand {
+    --zoom: 3;
+    --centre: translate(calc(50cqw - 50%), calc(50dvh - 50cqh));
+    --icon-only: translateX(calc(50% - var(--mark-size) / 2));
+    pointer-events: none;
+    animation: brand-arrive 1900ms both;
+  }
+
+  @media (max-width: 540px) {
+    .opening .brand {
+      --zoom: 2.3;
+    }
+  }
+
+  .opening .wordmark {
+    overflow: hidden;
+  }
+
+  .opening .wordmark span {
+    display: block;
+    animation: unveil 560ms 440ms cubic-bezier(0.3, 0.75, 0.2, 1) both;
+  }
+
+  .opening nav,
+  .opening + main {
+    animation: reveal-directory 380ms 1520ms ease-out both;
+  }
+}
+
+@keyframes brand-arrive {
+  0% {
+    opacity: 0;
+    transform: var(--centre) scale(calc(var(--zoom) * 0.78)) var(--icon-only);
+    animation-timing-function: cubic-bezier(0.18, 0.8, 0.28, 1);
+  }
+  16%,
+  18% {
+    opacity: 1;
+    transform: var(--centre) scale(var(--zoom)) var(--icon-only);
+    animation-timing-function: cubic-bezier(0.22, 0.76, 0.22, 1);
+  }
+  49%,
+  61% {
+    transform: var(--centre) scale(var(--zoom)) translateX(0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.16, 1);
+  }
+  95%,
+  100% {
+    transform: translate(0, 0) scale(1) translateX(0);
+  }
+}
+
+@keyframes unveil {
+  from {
+    transform: translateX(calc(-100% - 2px));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes reveal-directory {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
