@@ -33,7 +33,7 @@ The Playwright tests use installed Google Chrome and start their own preview ser
 ## From input to result
 
 1. Vite bundles the CSV as text. Papa Parse checks the header-based rows at startup. The index keeps original display values plus normalized current and former names. Each CIN is unique. Using a name as an ID would lose 176 rows.
-2. [search.ts](src/search.ts) expands whole-word Pvt and Ltd and normalizes punctuation and spaces. Exact name matches outrank partial matches. Short prefixes help while typing. Longer words can also match one insertion, deletion, substitution or adjacent swap. More unmatched words lower a candidate’s rank. A CIN tie-break keeps results deterministic.
+2. [search.ts](src/search.ts) expands whole-word Pvt and Ltd and normalizes punctuation and spaces. Exact name matches outrank partial matches. Short prefixes help while typing. Longer words can also match one insertion, deletion, substitution or adjacent swap. If another distinctive word agrees exactly, one long word can have two edits. The fallback needs at least six input letters and eight in the indexed word. Relaxed matches rank below single edits. Only exact normalized names can confirm a CIN. More unmatched words lower a candidate’s rank. A CIN tie-break keeps results deterministic.
 3. Number lookup separates exact, partial and possible numbers. With a pasted name and CIN, only an exact normalized name on a different record can trigger a conflict. A partial name is inconclusive.
 4. State and status apply together before pagination. [main.tsx](src/main.tsx) controls filters, sorting and saved IDs. [Records.tsx](src/Records.tsx) presents the fields and comparison. When exactly two records share the leading registered name and rank first and second, the comparison shows both. Larger groups show state counts.
 
@@ -57,6 +57,21 @@ The separate ranking experiment scored 471/481 after removing India, Private and
 An extra test initially assumed that **Quillno Agro India Pvt Ltd** must return the West Bengal registration first. The actual first hit was in Delhi. Checking the CSV revealed two equally valid registrations. The corrected test requires both and then checks West Bengal in isolation.
 
 [Browser tests](tests/search.spec.ts) exercise 320, 360, 768 and 1366 px layouts, keyboard interaction, clipboard feedback, saved records, filter recovery, comparison, conflicts, long input and pagination.
+
+## Additional experiments
+
+After passing the original audit, the first build still struggled with labels copied from invoices and spelling mistakes outside the first word. [challenge.test.ts](src/challenge.test.ts) measures four fixed transformations. Run `npm test -- --reporter=verbose` to reproduce the revised column. The first implementation is commit `277bcf4`.
+
+| Test by source record | First build | Revised |
+| --- | ---: | ---: |
+| Name with parenthesized CIN label, correct record without a warning | 0/600 | 600/600 |
+| Swap the final letters of Ltd, find the expected record in the first five | 0/600 | 600/600 |
+| Delete two letters in a long sector word, same cutoff | 0/349 | 349/349 |
+| Replace the industry with Aerospace, require no hits | 600/600 | 600/600 |
+
+These are record checks. Names repeat, and the negative set uses 25 distinct first words. The first version found the correct CIN on invoices but treated the literal label as part of the name. Removing a label immediately before a number fixed this. Tests separately guard against accepting a misspelt name as confirmation and silently ignoring a second CIN.
+
+[results.ts](src/results.ts) keeps grouping, ordering and pagination separate from React. Tests check all eight pairs sharing a name, state and status. A browser regression checks that a shared word in an unrelated former name stays unhighlighted during a conflict.
 
 ## Boundaries
 

@@ -68,9 +68,37 @@ function near(a: string, b: string): boolean {
       a.slice(i + 2) === b.slice(i + 2))
   );
 }
+// Once a distinctive word agrees exactly, allow a second edit in one long word.
+// A single generic term such as "private" must never unlock the wider search.
+function withinTwo(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next.push(
+        Math.min(
+          prev[j] + 1,
+          next[j - 1] + 1,
+          prev[j - 1] + Number(a[i - 1] !== b[j - 1]),
+        ),
+      );
+    }
+    if (Math.min(...next) > 2) return false;
+    prev = next;
+  }
+  return prev[b.length] <= 2;
+}
 function match(q: ReturnType<typeof key>, field: ReturnType<typeof key>) {
   if (q.full === field.full) return { score: 0, typo: false };
   const remaining = [...field.words];
+  const anchored = q.words.some(
+    (w) =>
+      w.length >= 4 &&
+      !["india", "private", "limited"].includes(w) &&
+      remaining.includes(w),
+  );
+  let relaxed = false;
   let typo = false,
     prefixes = 0;
   for (const word of q.words) {
@@ -80,8 +108,15 @@ function match(q: ReturnType<typeof key>, field: ReturnType<typeof key>) {
       if (i !== -1) prefixes++;
       else {
         i = remaining.findIndex(
-          (w) => word.length >= 4 && w.length >= 4 && near(word, w),
+          (w) =>
+            (word.length >= 4 && w.length >= 4 && near(word, w)) ||
+            (anchored && w === "limited" && ["ldt", "tld"].includes(word)) ||
+            (anchored && w === "private" && ["ptv", "vpt"].includes(word)),
         );
+        if (i === -1 && anchored && !relaxed && word.length >= 6) {
+          i = remaining.findIndex((w) => w.length >= 8 && withinTwo(word, w));
+          relaxed = i !== -1;
+        }
         if (i === -1) {
           if (
             q.full.length >= 4 &&
@@ -97,7 +132,7 @@ function match(q: ReturnType<typeof key>, field: ReturnType<typeof key>) {
   }
   return {
     score:
-      (typo ? 60 : 10) +
+      (relaxed ? 80 : typo ? 60 : 10) +
       remaining.length * 4 +
       prefixes * 2 +
       (field.full.startsWith(q.full) ? 0 : 1),
@@ -108,11 +143,18 @@ export type Hit = {
   row: Company;
   score: number;
   reason: string;
+  numberMatch?: boolean;
   former?: boolean;
   typo?: boolean;
 };
 export function search(index: Index, input: string, filters: Filters = {}) {
   const hits: Hit[] = [];
+  let conflict: {
+    number: string;
+    name: string;
+    other: string;
+    count: number;
+  } | null = null;
   let message = "",
     warning = false;
   const raw = input.trim();
@@ -122,23 +164,39 @@ export function search(index: Index, input: string, filters: Filters = {}) {
         a.score - b.score ||
         a.row.company_number.localeCompare(b.row.company_number),
     );
+    const unique = hits.length === 1 ? hits[0].row : null;
     const visible = hits.filter(
       ({ row }) =>
         (!filters.state || row.state === filters.state) &&
         (!filters.status || row.status === filters.status),
     );
-    return { hits: visible, total: hits.length, message, warning };
+    return {
+      hits: visible,
+      total: hits.length,
+      message,
+      warning,
+      unique,
+      conflict,
+    };
   };
   if (input.length > limit) return done();
   if (!raw) {
     for (const { row } of index) hits.push({ row, score: 0, reason: "" });
     return done();
   }
-  const clean = normalize(raw);
+  const clean = normalize(raw)
+    .replace(/\b(?:cin|company number)\s+(?=[a-z0-9]*\d)/g, "")
+    .trim();
   if (!clean) return done();
-  const numberToken = clean
+  const tokens = clean
     .split(" ")
-    .find((t) => t.length >= 20 && t.length <= 22 && /\d/.test(t));
+    .filter((t) => t.length >= 20 && t.length <= 22 && /\d/.test(t));
+  if (tokens.length > 1) {
+    warning = true;
+    message = "Enter one company number at a time.";
+    return done();
+  }
+  const numberToken = tokens[0];
   const number = (
     numberToken || (/\d/.test(clean) ? clean.replaceAll(" ", "") : "")
   ).toUpperCase();
@@ -146,7 +204,12 @@ export function search(index: Index, input: string, filters: Filters = {}) {
   if (number) {
     const exact = index.find((item) => item.row.company_number === number);
     if (exact) {
-      hits.push({ row: exact.row, score: 0, reason: "Number match" });
+      hits.push({
+        row: exact.row,
+        score: 0,
+        reason: "Number match",
+        numberMatch: true,
+      });
       if (name) {
         if (exact.current.full === name || exact.former?.full === name) {
           const former = exact.current.full !== name;
@@ -166,6 +229,15 @@ export function search(index: Index, input: string, filters: Filters = {}) {
                 former: old,
               });
           }
+          if (hits.length > 1) {
+            const other = hits[1];
+            conflict = {
+              number,
+              name: other.former ? other.row.old_name : other.row.name,
+              other: other.row.company_number,
+              count: hits.length - 1,
+            };
+          }
           message =
             hits.length > 1
               ? "The name and number point to different records."
@@ -176,9 +248,19 @@ export function search(index: Index, input: string, filters: Filters = {}) {
       for (const { row, current, former } of index) {
         const id = row.company_number;
         if (number.length >= 20 && near(number, id))
-          hits.push({ row, score: 0, reason: "Possible number" });
+          hits.push({
+            row,
+            score: 0,
+            reason: "Possible number",
+            numberMatch: true,
+          });
         else if (number.length < 20 && id.includes(number))
-          hits.push({ row, score: 1, reason: "Partial number" });
+          hits.push({
+            row,
+            score: 1,
+            reason: "Partial number",
+            numberMatch: true,
+          });
         else if (name && (current.full === name || former?.full === name))
           hits.push({
             row,

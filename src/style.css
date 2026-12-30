@@ -7,7 +7,7 @@
   --blue: #1558df;
   --line: #e1e6ef;
   --muted: #586982;
-  font-size: 14px;
+  font-size: 87.5%;
   font-synthesis: none;
 }
 button,
@@ -160,7 +160,7 @@ input {
   color: #12213d;
 }
 input::placeholder {
-  color: #677891;
+  color: #566884;
 }
 kbd {
   font: 14px monospace;
@@ -226,7 +226,7 @@ form .select svg:last-of-type {
   border: 1px solid #d5e1f5;
   border-radius: 20px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: #345587;
   font-weight: 510;
 }
@@ -708,9 +708,7 @@ footer svg {
     font-size: 12px;
     padding: 6px 9px;
   }
-  .examples button:last-child {
-    display: none;
-  }
+
   .bar {
     gap: 8px;
     margin: 22px 0 14px;
@@ -722,7 +720,7 @@ footer svg {
   }
   .bar .link {
     order: 3;
-    width: 100%;
+    width: auto;
   }
   h2 {
     font-size: 17px;
@@ -840,5 +838,125 @@ footer svg {
   }
   .name {
     font-size: 14px;
+  }
+}
+.limit {
+  margin-top: 16px;
+  color: #983822;
+  font-weight: 560;
+}
+form:has(input[aria-invalid="true"]) {
+  border-color: #c45d30;
+  box-shadow: 0 0 0 3px #fb8c3614;
+}
+.field button,
+.cin button {
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+}
+.cin button {
+  margin-block: -4px;
+}
+.field button:hover,
+.cin button:hover {
+  background: #eaf2ff;
+  border-radius: 6px;
+}
+.suggestion {
+  display: block;
+}
+.shared button {
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #d4e2fc;
+  padding: 4px 9px;
+}
+.empty .link {
+  padding: 10px 14px;
+  background: #edf4ff;
+  border-radius: 8px;
+}
+.empty .link:hover,
+.shared button:hover {
+  background: #deebff;
+  text-decoration: none;
+}
+@media (max-width: 700px) {
+  .examples {
+    gap: 5px;
+  }
+  .examples button {
+    min-height: 34px;
+    padding: 5px 8px;
+  }
+  .cin button {
+    min-width: 38px;
+    min-height: 38px;
+    margin-block: -7px;
+  }
+  .notice {
+    line-height: 1.55;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .pair {
+    gap: 12px;
+  }
+  .pair article {
+    padding: 14px;
+  }
+  .pair dl {
+    margin-top: 12px;
+  }
+  .pair dt {
+    font-size: 12px;
+  }
+  .empty {
+    padding: 30px 12px;
+  }
+  .empty p {
+    line-height: 1.6;
+  }
+  .bar .link {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .examples {
+    font-size: 0;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .examples button {
+    padding-inline: 6px;
+    font-size: 12px;
+    flex-grow: 1;
+    justify-content: center;
+  }
+  form .select {
+    padding-inline: 4px;
+  }
+}
+.feedback {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.feedback strong {
+  font-weight: 610;
+}
+.feedback p {
+  margin-top: 4px;
+}
+.feedback b {
+  font-weight: 650;
+}
+@media (max-width: 380px) {
+  .examples {
+    font-size: 12px;
+  }
+  .examples button {
+    font-size: 12px;
+    padding-inline: 4px;
   }
 }

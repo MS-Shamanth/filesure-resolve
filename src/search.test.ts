@@ -54,3 +54,20 @@ describe("directory", () => {
     expect(() => parse("name,company_number")).toThrow();
   });
 });
+it("separates pasted numbers and avoids accidental confirmation", () => {
+  expect(search(db, first + " " + second).hits).toHaveLength(0);
+  expect(search(db, "CIN: " + first).warning).toBe(false);
+  expect(
+    search(db, "Harbourly Trading Pvt Ltd CIN: " + first).conflict,
+  ).toEqual({
+    name: "Harbourly Trading Pvt Ltd",
+    number: first,
+    other: second,
+    count: 1,
+  });
+  expect(search(db, "Manthan Logistics Pvt Ldt " + first).message).toContain(
+    "could not be confirmed",
+  );
+  expect(ids("Manthan Logistix")).toContain(first);
+  expect(ids("Logistix")).toEqual([]);
+});

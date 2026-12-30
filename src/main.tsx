@@ -21,14 +21,15 @@ import logo from "./mark.svg";
 import csv from "../companies.csv?raw";
 import { parse, search, limit, type Company } from "./search";
 import { Details, Table, Comparison } from "./Records";
+import { resultsPage, pageSize } from "./results";
 import Skyline from "./Skyline";
 
 const examples = [
-  "Manthna Logistcs",
+  "Manthna Logistcs Pvt Ltd",
   "Everline Foods",
   "U16488TG1997PTC100685",
 ];
-const conflict = "Harbourly Trading Pvt Ltd " + examples[2];
+const conflictExample = "Harbourly Trading Pvt Ltd " + examples[2];
 const tips = [
   [
     "Spelling mistakes",
@@ -48,7 +49,7 @@ const tips = [
   [
     "Check a name against a CIN",
     "Paste both to see whether they point to the same record.",
-    conflict,
+    conflictExample,
   ],
 ];
 function Select({
@@ -114,7 +115,7 @@ function Modal({
     </dialog>
   );
 }
-const pageSize = 12;
+
 function App({ index }: { index: ReturnType<typeof parse> }) {
   const [input, setInput] = useState(""),
     [state, setState] = useState(""),
@@ -177,15 +178,16 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
     setPage(0);
     setOrder("");
   }
-  function clear() {
+  function clearFilters() {
     setState("");
     setStatus("");
-    setOnly(false);
+
     setPage(0);
   }
   function example(v: string) {
     setModal(null);
-    clear();
+    setOnly(false);
+    clearFilters();
     type(v);
     requestAnimationFrame(() => box.current?.focus());
   }
@@ -198,7 +200,7 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
     "",
     ...new Set(index.map((i) => i.row[field]).sort()),
   ];
-  const { hits, total, message, warning } = useMemo(
+  const { hits, total, message, warning, unique, conflict } = useMemo(
     () =>
       search(
         savedOnly
@@ -210,27 +212,14 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
     [index, savedOnly, saved, input, state, status],
   );
   const sort = order || (q ? "Relevance" : "Newest first");
-  const sorted = [...hits];
-  if (sort !== "Relevance")
-    sorted.sort(({ row: a }, { row: b }) =>
-      sort === "Name A–Z"
-        ? a.name.localeCompare(b.name)
-        : sort === "Highest capital"
-          ? Number(b.paid_up_capital_inr) - Number(a.paid_up_capital_inr)
-          : (sort === "Newest first" ? -1 : 1) *
-            a.incorporated.localeCompare(b.incorporated),
-    );
-  const p = Math.max(0, Math.min(page, Math.ceil(hits.length / pageSize) - 1));
-  const visible = sorted.slice(p * pageSize, (p + 1) * pageSize);
-  const best = visible[0];
-  const group =
-    q && best && !message
-      ? sorted.filter((h) => h.row.name === best.row.name)
-      : [];
-  const pair = group.length === 2 && group[1] === visible[1];
-  const rows = pair ? visible.filter((h) => !group.includes(h)) : visible;
+  const { p, best, group, pair, rows } = resultsPage(
+    hits,
+    sort,
+    page,
+    Boolean(q && !message),
+  );
   const reset = (
-    <button className="link" onClick={clear}>
+    <button className="link" onClick={clearFilters}>
       Clear filters
     </button>
   );
@@ -246,7 +235,7 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
             <button
               aria-pressed={savedOnly}
               onClick={() => {
-                clear();
+                clearFilters();
                 type("");
                 setOnly(!savedOnly);
               }}
@@ -282,6 +271,9 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
                   ref={box}
                   value={input}
                   autoComplete="off"
+                  enterKeyHint="search"
+                  aria-invalid={tooLong}
+                  aria-describedby={tooLong ? "limit" : undefined}
                   placeholder={
                     compact
                       ? "Name, former name or CIN"
@@ -329,14 +321,25 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
               />
               <button className="primary">Search</button>
             </form>
-            <div className="examples">
-              Try
-              {examples.map((s) => (
-                <button key={s} onClick={() => example(s)}>
-                  {s}
+            {tooLong ? (
+              <div id="limit" className="limit" role="alert">
+                {input.length.toLocaleString("en-IN")} characters entered ·
+                Maximum {limit}
+              </div>
+            ) : (
+              <div className="examples">
+                Try
+                <button onClick={() => example(examples[0])}>
+                  Misspelling
                 </button>
-              ))}
-            </div>
+                <button onClick={() => example(examples[1])}>
+                  Former name
+                </button>
+                <button onClick={() => example(conflictExample)}>
+                  Name + CIN
+                </button>
+              </div>
+            )}
           </div>
         </section>
         <section className="wrap results">
@@ -373,16 +376,36 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
             <p>Saved companies are available for this session only.</p>
           )}
           {message && (
-            <div role="status" className={warning ? "notice warn" : "notice"}>
+            <div
+              role="status"
+              className={warning ? "notice feedback warn" : "notice feedback"}
+            >
               {warning ? <TriangleAlert /> : <Info />}
-              {message}{" "}
-              {total > hits.length &&
-                hits.length > 0 &&
-                "Some matches are hidden by filters."}
+              <div>
+                <strong>{message}</strong>
+                {conflict && (
+                  <p>
+                    {" "}
+                    CIN ending <b>{conflict.number.slice(-6)}</b> does not match{" "}
+                    <b>{conflict.name}</b>.{" "}
+                    {conflict.count === 1 ? (
+                      <>
+                        The name matches the CIN ending{" "}
+                        <b>{conflict.other.slice(-6)}</b>.
+                      </>
+                    ) : (
+                      <>The name matches {conflict.count} other records.</>
+                    )}
+                  </p>
+                )}{" "}
+                {total > hits.length &&
+                  hits.length > 0 &&
+                  "Some matches are hidden by filters."}
+              </div>
             </div>
           )}
           {best?.typo && p === 0 && sort === "Relevance" && (
-            <p className="notice">
+            <p className="notice suggestion">
               Did you mean{" "}
               <button
                 className="link"
@@ -395,7 +418,7 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
             </p>
           )}
           {group.length > 2 && (
-            <p className="notice">
+            <p className="notice shared">
               {group.length} companies share the name {best.row.name}.{" "}
               {[...new Set(group.map((h) => h.row.state))].sort().map((s) => (
                 <button
@@ -420,17 +443,22 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
                 <>
                   <h3>Search text is too long</h3>
                   <p>
-                    Use up to {limit} characters. Try just the company name or
-                    CIN.
+                    Paste just the company name or CIN, up to {limit}{" "}
+                    characters.
                   </p>
+                </>
+              ) : message && !total ? (
+                <>
+                  <h3>Check the company number</h3>
+                  <p>Try the last six digits or search by name.</p>
                 </>
               ) : total ? (
                 <>
                   <h3>No companies match these filters</h3>
                   <p>
-                    {total}{" "}
-                    {total === 1 ? "company matches" : "companies match"}{" "}
-                    without filters.
+                    {unique
+                      ? `One match in ${unique.state} · ${unique.status}`
+                      : `${total} companies match without filters.`}
                   </p>
                   {reset}
                 </>
@@ -442,7 +470,13 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
                       : "No saved companies yet"}
                   </h3>
                   <p>Open a company to save it on this device.</p>
-                  <button className="link" onClick={clear}>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setOnly(false);
+                      clearFilters();
+                    }}
+                  >
                     Browse all companies
                   </button>
                 </>
@@ -455,9 +489,26 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
                   </p>
                 </>
               )}
+              {tooLong && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    box.current?.focus();
+                    box.current?.select();
+                  }}
+                >
+                  Select all text
+                </button>
+              )}
               {input && (
-                <button className="link" onClick={() => example("")}>
-                  Clear search
+                <button
+                  className="link"
+                  onClick={() => {
+                    type("");
+                    box.current?.focus();
+                  }}
+                >
+                  Clear text
                 </button>
               )}
             </div>

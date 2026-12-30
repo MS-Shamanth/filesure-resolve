@@ -194,19 +194,19 @@ export function Table({ hits, open, query }: Props) {
         <span>Incorporated</span>
         <span>Paid-up capital</span>
       </div>
-      {hits.map(({ row, reason, former }) => (
+      {hits.map(({ row, reason, former, numberMatch }) => (
         <article className="grid record" key={row.company_number}>
           <div className="identity">
             <Icon row={row} />
             <div>
               <button className="name" onClick={() => open(row)}>
-                {highlight(row.name, query)}
+                {highlight(row.name, former || numberMatch ? "" : query)}
               </button>
-              <Cin id={row.company_number} query={query} />
+              <Cin id={row.company_number} query={numberMatch ? query : ""} />
               {reason && <small>{reason}</small>}
               {row.old_name && (former || query) && (
                 <div className="old">
-                  Formerly {highlight(row.old_name, query)}
+                  Formerly {highlight(row.old_name, former ? query : "")}
                 </div>
               )}
             </div>
