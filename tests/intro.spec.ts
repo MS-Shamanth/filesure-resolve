@@ -36,17 +36,25 @@ for (const width of [320, 1366]) {
           };
         }, ms);
 
-      const start = await sample(310);
+      const start = await sample(420);
       expect(start.width).toBe(width);
       expect(start.iconX).toBeCloseTo(width / 2, 0);
       expect(start.iconY).toBeCloseTo(height / 2, 0);
       expect(start.wordOffset).toBeLessThan(0);
-      const expanded = await sample(1050);
+      const expanded = await sample(1200);
       expect(expanded.centre).toBeCloseTo(width / 2, 0);
+      expect(expanded.iconY).toBeCloseTo(height / 2, 0);
       expect(expanded.iconX).toBeLessThan(start.iconX);
       expect(expanded.wordOffset).toBeGreaterThan(100);
+      // The word is fully revealed for a whole second before either part moves.
+      expect(await sample(1700)).toEqual(expanded);
+      expect(await sample(2200)).toEqual(expanded);
 
-      const docked = await sample(1850);
+      const moving = await sample(2600);
+      expect(moving.iconY).toBeLessThan(expanded.iconY);
+      expect(moving.size).toBeLessThan(expanded.size);
+      const docked = await sample(3150);
+      expect(moving.iconY).toBeGreaterThan(docked.iconY);
       expect(docked.iconY).toBeLessThan(40);
       expect(docked.size).toBeLessThan(start.size / 2);
       await page.evaluate(() =>
