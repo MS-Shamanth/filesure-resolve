@@ -1,78 +1,47 @@
 # FileSure Resolve
 
-[Open the live search](https://filesure-resolve.bronzebuckle32.chatgpt.site)
+[Search 600 companies](https://filesure-resolve.bronzebuckle32.chatgpt.site/) · [Explore five examples](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review) · [Inspect the evaluation](EVALUATION.md)
 
-Find and distinguish companies in the supplied directory of 600 fictional registrations. Type a current name, old name, CIN, or the last few digits of a CIN. Press **/** to focus search and **Esc** to clear. Open a row to save a company on this device.
+**Two active companies in Telangana have the same registered name.** One was incorporated in 1997, the other in 2000. Searching by a former name or comparing dates can prevent someone from copying the wrong CIN.
 
-## Try the difficult cases
+[![Two active companies with identical registered names in Telangana, shown side by side](docs/comparison.png)](https://filesure-resolve.bronzebuckle32.chatgpt.site/?case=twins)
 
-- **Manthna Logistcs Pvt Ltd** → five registrations with the same name. Choose Telangana and Active. Compare the two companies incorporated in 1997 and 2000.
-- **Indrayani Healthcare Private Limited** → two current names and two former names. The India variant is separate.
-- **Harbourly Trading Pvt Ltd U16488TG1997PTC100685** → the number belongs to one company and the former name to another. Replace the CIN with **U98736TG2000PTC157129** to see agreement.
-- **Everline Foods** with Rajasthan selected → clear the filters without retyping the query.
+## Explore the directory
+
+Press **/** to focus search and **Esc** to clear. Open a record to save it on this device. The examples below run the same search code as the directory.
+
+| Try | What to check |
+| --- | --- |
+| [Invoice with a spaced CIN](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review&case=conflict) | Switch between a conflict, a confirmed former name and an incomplete name. |
+| [Misspelt name](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review&case=typo) | Narrow five identically named companies to the two active registrations in Telangana. |
+| [Indrayani Healthcare](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review&case=history) | Find two current names and two former names, then select West Bengal. |
+| [One wrong digit](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review&case=digit) | Compare the entered and possible number character by character. |
+| [Legal name](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review&case=qualifier) | Keep the CIN fixed and toggle the word India. |
 
 ## Run locally
 
-Use Node 22.19 or later in the Node 22 line and npm.
+Use Node 22.19 or a later Node 22 release and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-```sh
-node filesure-audit.mjs companies.csv
-npm test -- --reporter=verbose
-npm run build
-npm run e2e
-npm run preview
-```
+| Command | Purpose |
+| --- | --- |
+| `npm run evidence` | Replay the formatted invoice tests and compare two ways of matching names. |
+| `npm test -- --reporter=verbose` | Run all search, identity and comparison checks. |
+| `node filesure-audit.mjs companies.csv` | Reproduce the supplied substring baseline and ranking experiment. |
+| `npm run build` | Check TypeScript and create the static site in `dist/`. |
+| `npm run e2e` | Run the built site in installed Google Chrome. Leave port 4173 free. |
+| `npm run preview` | Inspect the production build manually. |
 
-The Playwright tests use installed Google Chrome and start their own preview server on port 4173. Run them before starting a manual preview. Deploy the contents of **dist/** to a static host. Assets use relative URLs.
+## Follow a search
 
-## From input to result
+1. **Index once.** Vite bundles [the CSV](companies.csv) as text. Papa Parse reads the fields. [search.ts](src/search.ts) checks records, preserves display values and indexes both names. Each CIN identifies one row. Keying by registered name would lose 176 of 600 records.
+2. **Parse the input.** Expand whole-word Pvt and Ltd, join recognized CIN groups and keep a separate name. A pasted name can agree, disagree or remain inconclusive. Spelling suggestions cannot establish agreement.
+3. **Rank candidates.** Exact normalized names lead. Word and prefix matches follow. One insertion, deletion, substitution or adjacent swap can match a longer word. A second edit requires a distinctive exact word and a long candidate. CIN breaks ties. Partial numbers and close numbers have separate labels.
+4. **Filter and compare.** Establish conflicts across the entire index before applying Saved, state and status. [results.ts](src/results.ts) sorts, paginates and checks whether the first two results form a unique pair. [Records.tsx](src/Records.tsx) aligns differences.
+5. **Render evidence.** [main.tsx](src/main.tsx) owns interaction state. [Guide.tsx](src/Guide.tsx) loads on demand for interactive examples. Example URLs carry fixed keys. The app keeps typed searches in memory and only stores bookmarked CINs locally.
 
-1. Vite bundles the CSV as text. Papa Parse checks the header-based rows at startup. The index keeps original display values plus normalized current and former names. Each CIN is unique. Using a name as an ID would lose 176 rows.
-2. [search.ts](src/search.ts) expands whole-word Pvt and Ltd and normalizes punctuation and spaces. Exact name matches outrank partial matches. Short prefixes help while typing. Longer words can also match one insertion, deletion, substitution or adjacent swap. If another distinctive word agrees exactly, one long word can have two edits. The fallback needs at least six input letters and eight in the indexed word. Relaxed matches rank below single edits. Only exact normalized names can confirm a CIN. More unmatched words lower a candidate’s rank. A CIN tie-break keeps results deterministic.
-3. Number lookup separates exact, partial and possible numbers. With a pasted name and CIN, only an exact normalized name on a different record can trigger a conflict. A partial name is inconclusive.
-4. State and status apply together before pagination. [main.tsx](src/main.tsx) controls filters, sorting and saved IDs. [Records.tsx](src/Records.tsx) presents the fields and comparison. When exactly two records share the leading registered name and rank first and second, the comparison shows both. Larger groups show state counts.
-
-## Evidence
-
-The unmodified [audit](filesure-audit.mjs) supplies repeatable local checks. The normalized substring baseline passed **1,100 / 2,606**. The application passed **2,606 / 2,606** before pagination with default relevance ordering.
-
-| Group | Passed / total |
-| --- | ---: |
-| Exact CIN | 600 / 600 |
-| One wrong digit | 600 / 600 |
-| Current or former name | 481 / 481 |
-| Missing letter | 452 / 452 |
-| Adjacent swap | 452 / 452 |
-| Same name, state and status | 8 / 8 |
-| Everyday input | 7 / 7 |
-| No results | 6 / 6 |
-
-The separate ranking experiment scored 471/481 after removing India, Private and Limited. Prioritizing complete normalized names recovered all 481. In particular, Manthan Logistics India Private Limited moved from seventh to first.
-
-An extra test initially assumed that **Quillno Agro India Pvt Ltd** must return the West Bengal registration first. The actual first hit was in Delhi. Checking the CSV revealed two equally valid registrations. The corrected test requires both and then checks West Bengal in isolation.
-
-[Browser tests](tests/search.spec.ts) exercise 320, 360, 768 and 1366 px layouts, keyboard interaction, clipboard feedback, saved records, filter recovery, comparison, conflicts, long input and pagination.
-
-## Additional experiments
-
-After passing the original audit, the first build still struggled with labels copied from invoices and spelling mistakes outside the first word. [challenge.test.ts](src/challenge.test.ts) measures four fixed transformations. Run `npm test -- --reporter=verbose` to reproduce the revised column. The first implementation is commit `277bcf4`.
-
-| Test by source record | First build | Revised |
-| --- | ---: | ---: |
-| Name with parenthesized CIN label, correct record without a warning | 0/600 | 600/600 |
-| Swap the final letters of Ltd, find the expected record in the first five | 0/600 | 600/600 |
-| Delete two letters in a long sector word, same cutoff | 0/349 | 349/349 |
-| Replace the industry with Aerospace, require no hits | 600/600 | 600/600 |
-
-These are record checks. Names repeat, and the negative set uses 25 distinct first words. The first version found the correct CIN on invoices but treated the literal label as part of the name. Removing a label immediately before a number fixed this. Tests separately guard against accepting a misspelt name as confirmation and silently ignoring a second CIN.
-
-[results.ts](src/results.ts) keeps grouping, ordering and pagination separate from React. Tests check all eight pairs sharing a name, state and status. A browser regression checks that a shared word in an unrelated former name stays unhighlighted during a conflict.
-
-## Boundaries
-
-The audit checks inclusion within a cutoff for most cases. It cannot establish real-world precision or cover all typos. Inputs are limited to 160 characters. The mixed lookup expects one contiguous CIN separated from the name. Numeric input assumes a CIN because names in this dataset contain no digits. The parser expects exactly 600 records. Search runs locally in memory and saved CINs use browser storage. The sample provides no official verification.
+A linear scan over this fixed directory keeps the rules inspectable and avoids a search service. The parser expects 600 fictional rows. Numeric input assumes a CIN because the supplied names contain no digits. The input limit is 160 characters. One mixed lookup accepts a single identifier, including conventional grouped formats. There is no official verification or inference about real companies.
