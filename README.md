@@ -2,6 +2,8 @@
 
 [Search 600 companies](https://filesure-resolve.bronzebuckle32.chatgpt.site/) · [Explore five examples](https://filesure-resolve.bronzebuckle32.chatgpt.site/?review) · [Inspect the evaluation](EVALUATION.md)
 
+[Engineering Decision Log](ENGINEERING_DECISIONS.md) · [Original project context](ai-chats/02-codex-pasted-text.md) · [Design brief](FileSure-Kiro-Brief.md)
+
 **Two active companies in Telangana have the same registered name.** One was incorporated in 1997, the other in 2000. Searching by a former name or comparing dates can prevent someone from copying the wrong CIN.
 
 [![Two active companies with identical registered names in Telangana, shown side by side](docs/comparison.png)](https://filesure-resolve.bronzebuckle32.chatgpt.site/?case=twins)
