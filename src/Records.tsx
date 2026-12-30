@@ -18,7 +18,7 @@ import {
   Bookmark,
   Columns2,
 } from "lucide-react";
-import type { Company, Hit } from "./search";
+import { parseQuery, type Company, type Hit } from "./search";
 const sectors: Record<string, [typeof Zap, string]> = {
   Electricals: [Zap, "blue"],
   Healthcare: [HeartPulse, "green"],
@@ -81,6 +81,33 @@ function Cin({ id, query = "" }: { id: string; query?: string }) {
         {state && <span role="status">{state}</span>}
       </button>
     </span>
+  );
+}
+// Only compare strings the search engine already classified as one edit apart.
+export function NumberChange({ query, id }: { query: string; id: string }) {
+  const entered = parseQuery(query).number;
+  if (entered === id) return null;
+  let start = 0;
+  while (entered[start] === id[start]) start++;
+  const sameSize = entered.length === id.length;
+  const size = sameSize && entered[start + 1] !== id[start + 1] ? 2 : 1;
+  const segment = (value: string, other: string) => {
+    const end = start + (value.length < other.length ? 0 : size);
+    return (
+      <code>
+        {value.slice(0, start)}
+        <mark>{value.slice(start, end) || "–"}</mark>
+        {value.slice(end)}
+      </code>
+    );
+  };
+  return (
+    <div className="change">
+      <span>Entered</span>
+      {segment(entered, id)}
+      <span>Possible</span>
+      {segment(id, entered)}
+    </div>
   );
 }
 function Status({ value }: { value: string }) {
@@ -204,6 +231,9 @@ export function Table({ hits, open, query }: Props) {
               </button>
               <Cin id={row.company_number} query={numberMatch ? query : ""} />
               {reason && <small>{reason}</small>}
+              {reason === "Possible number" && (
+                <NumberChange query={query} id={row.company_number} />
+              )}
               {row.old_name && (former || query) && (
                 <div className="old">
                   Formerly {highlight(row.old_name, former ? query : "")}

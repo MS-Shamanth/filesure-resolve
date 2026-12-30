@@ -1,0 +1,287 @@
+.guide {
+  background: linear-gradient(#edf4ff, #f8faff 525px);
+  min-height: calc(100vh - 72px);
+  border-top: 1px solid var(--line);
+  padding: 40px 0 30px;
+}
+.guide .wrap {
+  max-width: 1030px;
+}
+.guide h1 {
+  margin-bottom: 8px;
+  font-size: 36px;
+}
+.guide p {
+  font-size: 15px;
+  color: #4e607b;
+  line-height: 1.6;
+}
+.guide nav {
+  display: flex;
+  gap: 12px;
+  margin: 26px 0 16px;
+}
+.guide nav button {
+  height: auto;
+  text-align: left;
+  background: #ffffffa6;
+  border: 1px solid #d2dff2;
+  justify-content: center;
+  flex: 1;
+  border-radius: 10px;
+  padding: 14px 8px;
+  color: #284975;
+}
+.guide nav [aria-pressed="true"] {
+  background: #164ec9;
+  color: white;
+  border-color: #164ec9;
+}
+.guide nav button:hover {
+  border-color: var(--blue);
+}
+.experiment {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #d6e2f4;
+  box-shadow: 0 8px 24px #0e337208;
+  overflow: hidden;
+}
+.scenario,
+.outcome {
+  padding: 28px 32px;
+}
+.scenario h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.variants {
+  margin: 20px 0 13px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.variants button {
+  border-radius: 20px;
+  color: #364865;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  padding: 9px 14px;
+}
+.variants [aria-pressed="true"] {
+  background: #eaf2ff;
+  border-color: #92b6fa;
+  color: #1248b2;
+}
+.variants button:hover {
+  border-color: #698fdc;
+}
+.sample {
+  font-size: 17px;
+  line-height: 1.55;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #d9e4f6;
+  border-radius: 10px;
+  background: #f6f9ff;
+}
+.sample svg {
+  color: #41649a;
+}
+.parsed {
+  display: flex;
+  margin-top: 18px;
+  gap: 16px 50px;
+  flex-wrap: wrap;
+}
+.parsed span,
+.outcome li span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.parsed b {
+  font-weight: 560;
+}
+.guide code,
+.change code {
+  font:
+    14px Consolas,
+    monospace;
+}
+.outcome {
+  padding-top: 0;
+}
+.outcome .notice {
+  margin: 0;
+}
+.summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 24px 0 12px;
+}
+.summary h3 {
+  margin: 0;
+}
+.summary span {
+  display: flex;
+  gap: 5px;
+  color: var(--muted);
+  align-items: center;
+}
+.summary a {
+  margin-left: auto;
+}
+.outcome ol {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.outcome li {
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 0;
+  line-height: 1.5;
+}
+.outcome li:last-child {
+  padding-bottom: 0;
+}
+.outcome li strong {
+  font-size: 16px;
+  font-weight: 640;
+}
+.outcome li p {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.outcome li div + div {
+  text-align: right;
+}
+.outcome li span,
+.outcome li .matched {
+  color: #124ebd;
+  font-weight: 560;
+}
+.guide .end {
+  font-size: 13px;
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .guide {
+    padding: 22px 0;
+  }
+  .guide h1 {
+    font-size: 28px;
+  }
+  .guide nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 18px 0 12px;
+  }
+  .guide nav button {
+    font-size: 13px;
+    padding: 11px 3px;
+  }
+  .scenario,
+  .outcome {
+    padding: 18px 15px;
+  }
+  .outcome {
+    padding-top: 0;
+  }
+  .scenario h2 {
+    font-size: 20px;
+  }
+  .guide p,
+  .sample {
+    font-size: 14px;
+  }
+  .sample {
+    padding: 10px;
+    align-items: start;
+  }
+  .variants {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .variants button {
+    font-size: 12px;
+    padding: 8px 9px;
+  }
+  .outcome li {
+    display: block;
+  }
+  .outcome li div + div {
+    text-align: left;
+    margin-top: 8px;
+  }
+  .guide code {
+    font-size: 13px;
+  }
+  .summary {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .summary span {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .guide nav button:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 761px) and (max-height: 840px) {
+  .guide-head .wrap {
+    height: 58px;
+  }
+  .guide {
+    padding-top: 20px;
+  }
+  .guide h1 {
+    font-size: 30px;
+    margin-bottom: 3px;
+  }
+  .guide nav {
+    margin: 14px 0;
+  }
+  .guide nav button {
+    padding: 10px 6px;
+  }
+  .scenario {
+    padding: 18px 26px;
+  }
+  .scenario h2 {
+    font-size: 21px;
+  }
+  .variants {
+    margin: 12px 0;
+  }
+  .sample {
+    padding: 10px 13px;
+  }
+  .parsed {
+    margin-top: 12px;
+  }
+  .outcome {
+    padding: 0 26px 18px;
+  }
+  .outcome .notice {
+    padding: 10px 14px;
+  }
+  .summary {
+    margin: 14px 0 10px;
+  }
+  .outcome li {
+    padding: 11px 0;
+  }
+}

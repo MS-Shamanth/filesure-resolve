@@ -1,4 +1,12 @@
-import { useState, useMemo, useEffect, useRef, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bookmark,
@@ -23,6 +31,10 @@ import { parse, search, limit, type Company } from "./search";
 import { Details, Table, Comparison } from "./Records";
 import { resultsPage, pageSize } from "./results";
 import Skyline from "./Skyline";
+import { lookupExample } from "./examples";
+const params = new URLSearchParams(location.search);
+const initial = lookupExample(params.get("case"));
+const Guide = lazy(() => import("./Guide"));
 
 const examples = [
   "Manthna Logistcs Pvt Ltd",
@@ -117,9 +129,9 @@ function Modal({
 }
 
 function App({ index }: { index: ReturnType<typeof parse> }) {
-  const [input, setInput] = useState(""),
-    [state, setState] = useState(""),
-    [status, setStatus] = useState(""),
+  const [input, setInput] = useState(initial?.input ?? ""),
+    [state, setState] = useState(initial?.state ?? ""),
+    [status, setStatus] = useState(initial?.status ?? ""),
     [order, setOrder] = useState(""),
     [page, setPage] = useState(0);
   const [modal, setModal] = useState<Company | "tips" | null>(null);
@@ -200,17 +212,16 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
     "",
     ...new Set(index.map((i) => i.row[field]).sort()),
   ];
-  const { hits, total, message, warning, unique, conflict } = useMemo(
-    () =>
-      search(
-        savedOnly
-          ? index.filter((i) => saved.includes(i.row.company_number))
-          : index,
-        input,
-        { state, status },
-      ),
-    [index, savedOnly, saved, input, state, status],
-  );
+  const { hits, total, message, warning, unique, conflict, outsideSaved } =
+    useMemo(
+      () =>
+        search(index, input, {
+          state,
+          status,
+          saved: savedOnly ? new Set(saved) : undefined,
+        }),
+      [index, savedOnly, saved, input, state, status],
+    );
   const sort = order || (q ? "Relevance" : "Newest first");
   const { p, best, group, pair, rows } = resultsPage(
     hits,
@@ -404,6 +415,20 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
               </div>
             </div>
           )}
+          {savedOnly && q && outsideSaved > 0 && total > 0 && (
+            <p className="notice">
+              Other matches are outside Saved.{" "}
+              <button
+                className="link"
+                onClick={() => {
+                  setPage(0);
+                  setOnly(false);
+                }}
+              >
+                Search all companies
+              </button>
+            </p>
+          )}
           {best?.typo && p === 0 && sort === "Relevance" && (
             <p className="notice suggestion">
               Did you mean{" "}
@@ -446,6 +471,24 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
                     Paste just the company name or CIN, up to {limit}{" "}
                     characters.
                   </p>
+                </>
+              ) : savedOnly && q && !total && outsideSaved ? (
+                <>
+                  <h3>No saved companies match</h3>
+                  <p>
+                    {outsideSaved}{" "}
+                    {outsideSaved === 1 ? "match is" : "matches are"} available
+                    in the full directory.
+                  </p>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setPage(0);
+                      setOnly(false);
+                    }}
+                  >
+                    Search all companies
+                  </button>
                 </>
               ) : message && !total ? (
                 <>
@@ -514,7 +557,10 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
             </div>
           )}
           <footer>
-            Sample data · {index.length} fictional companies
+            <span>Sample data · {index.length} fictional companies</span>
+            <a className="link" href="?review">
+              How search works
+            </a>
             {hits.length > pageSize && (
               <div>
                 <button
@@ -542,6 +588,9 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
           {modal === "tips" ? (
             <>
               <h2>Search tips</h2>
+              <a className="link guide-link" href="?review">
+                Explore interactive examples
+              </a>
               <p>Press / to search or Esc to clear the field.</p>
               {tips.map(([title, text, s]) => (
                 <section key={title}>
@@ -567,7 +616,16 @@ function App({ index }: { index: ReturnType<typeof parse> }) {
 }
 const root = createRoot(document.getElementById("root")!);
 try {
-  root.render(<App index={parse(csv)} />);
+  const index = parse(csv);
+  root.render(
+    params.has("review") ? (
+      <Suspense fallback={<p className="empty">Loading examples…</p>}>
+        <Guide index={index} initial={initial} />
+      </Suspense>
+    ) : (
+      <App index={index} />
+    ),
+  );
 } catch {
   root.render(
     <main className="empty">

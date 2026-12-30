@@ -9,7 +9,9 @@ export interface Company {
   status: string;
   paid_up_capital_inr: string;
 }
-export type Filters = Partial<Pick<Company, "state" | "status">>;
+export type Filters = Partial<Pick<Company, "state" | "status">> & {
+  saved?: ReadonlySet<string>;
+};
 export const limit = 160;
 export function normalize(s: string) {
   return s
@@ -147,6 +149,27 @@ export type Hit = {
   former?: boolean;
   typo?: boolean;
 };
+// Join only the structural groups of a CIN. Joining arbitrary tokens can
+// consume a word from the company name or silently merge two identifiers.
+export function parseQuery(input: string) {
+  const clean = normalize(input)
+    .replace(
+      /\b([ul]) ?(\d{5}) ?([a-z]{2}) ?(\d{4}) ?([a-z]{3}) ?(\d{6})\b/g,
+      "$1$2$3$4$5$6",
+    )
+    .replace(/\b(?:cin|company number)\s+(?=[a-z0-9]*\d)/g, "")
+    .trim();
+  const tokens = clean
+    .split(" ")
+    .filter((t) => t.length >= 20 && t.length <= 22 && /\d/.test(t));
+  const token = tokens[0];
+  const number = (
+    token || (/\d/.test(clean) ? clean.replaceAll(" ", "") : "")
+  ).toUpperCase();
+  const name = token ? clean.replace(token, "").trim() : number ? "" : clean;
+  return { name, number, multiple: tokens.length > 1 };
+}
+
 export function search(index: Index, input: string, filters: Filters = {}) {
   const hits: Hit[] = [];
   let conflict: {
@@ -164,15 +187,20 @@ export function search(index: Index, input: string, filters: Filters = {}) {
         a.score - b.score ||
         a.row.company_number.localeCompare(b.row.company_number),
     );
-    const unique = hits.length === 1 ? hits[0].row : null;
-    const visible = hits.filter(
+    // Establish conflicts against the entire directory, even in Saved.
+    const scoped = filters.saved
+      ? hits.filter((h) => filters.saved!.has(h.row.company_number))
+      : hits;
+    const unique = scoped.length === 1 ? scoped[0].row : null;
+    const visible = scoped.filter(
       ({ row }) =>
         (!filters.state || row.state === filters.state) &&
         (!filters.status || row.status === filters.status),
     );
     return {
       hits: visible,
-      total: hits.length,
+      total: scoped.length,
+      outsideSaved: hits.length - scoped.length,
       message,
       warning,
       unique,
@@ -184,23 +212,13 @@ export function search(index: Index, input: string, filters: Filters = {}) {
     for (const { row } of index) hits.push({ row, score: 0, reason: "" });
     return done();
   }
-  const clean = normalize(raw)
-    .replace(/\b(?:cin|company number)\s+(?=[a-z0-9]*\d)/g, "")
-    .trim();
-  if (!clean) return done();
-  const tokens = clean
-    .split(" ")
-    .filter((t) => t.length >= 20 && t.length <= 22 && /\d/.test(t));
-  if (tokens.length > 1) {
+  const { name, number, multiple } = parseQuery(raw);
+  if (!name && !number) return done();
+  if (multiple) {
     warning = true;
     message = "Enter one company number at a time.";
     return done();
   }
-  const numberToken = tokens[0];
-  const number = (
-    numberToken || (/\d/.test(clean) ? clean.replaceAll(" ", "") : "")
-  ).toUpperCase();
-  const name = numberToken ? clean.replace(numberToken, "").trim() : "";
   if (number) {
     const exact = index.find((item) => item.row.company_number === number);
     if (exact) {
@@ -279,7 +297,7 @@ export function search(index: Index, input: string, filters: Filters = {}) {
     }
     return done();
   }
-  const q = key(clean);
+  const q = key(name);
   for (const { row, current, former } of index) {
     const a = match(q, current),
       b = former && match(q, former);

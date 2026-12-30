@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 for (const width of [1366, 360, 768, 320]) {
   test("directory at " + width, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 850 });
+    await page.setViewportSize({ width, height: width === 1366 ? 768 : 850 });
     const fits = async () =>
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
