@@ -37,23 +37,23 @@ const params = new URLSearchParams(location.search);
 const initial = lookupExample(params.get("case"));
 const Guide = lazy(() => import("./Guide"));
 
-// Record entry before rendering either route, even if the intro is interrupted.
-function recordFirstVisit() {
+// Count both search and examples as a visit, even if the intro is interrupted.
+function recordTabVisit() {
   try {
     const key = "filesure.visited";
-    if (localStorage.getItem(key)) return false;
-    localStorage.setItem(key, "1");
-    const [navigation] = performance.getEntriesByType("navigation");
-    return (
-      !(navigation instanceof PerformanceNavigationTiming) ||
-      navigation.type === "navigate"
-    );
+    const visited = sessionStorage.getItem(key);
+    sessionStorage.setItem(key, "1");
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined;
+    if (navigation && navigation.type !== "navigate") return false;
+    // A tab opened with an opener may inherit a copy of its session storage.
+    return !visited || (window.opener !== null && history.length === 1);
   } catch {
     // If the browser can't remember visits, avoid replaying the intro.
     return false;
   }
 }
-const firstVisit = recordFirstVisit();
+const firstVisitInTab = recordTabVisit();
 
 const examples = [
   "Manthna Logistcs Pvt Ltd",
@@ -150,7 +150,7 @@ function Modal({
 function App({ index }: { index: ReturnType<typeof parse> }) {
   const [opening, setOpening] = useState(
     () =>
-      firstVisit &&
+      firstVisitInTab &&
       !initial &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       CSS.supports("width", "1cqw") &&

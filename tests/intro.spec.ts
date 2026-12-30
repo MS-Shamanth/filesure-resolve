@@ -82,7 +82,7 @@ test("reduced motion opens the directory immediately", async ({ page }) => {
   await expectDirectSearch(page);
 });
 
-test("refreshing mid-intro and reopening in a new tab skip it", async ({
+test("each new tab plays the intro once, even if refreshed mid-intro", async ({
   page,
   context,
 }) => {
@@ -93,7 +93,39 @@ test("refreshing mid-intro and reopening in a new tab skip it", async ({
   await expectDirectSearch(page);
 
   const tab = await context.newPage();
+  await tab.emulateMedia({ reducedMotion: "no-preference" });
   await tab.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(tab.locator("header")).toHaveClass("opening");
+  await tab.reload({ waitUntil: "domcontentloaded" });
+  await expectDirectSearch(tab);
+});
+
+test("opening the search link in a new tab from examples plays the intro", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/?review");
+  const newTab = context.waitForEvent("page");
+  await page.getByRole("link", { name: "Company search" }).click({
+    modifiers: ["ControlOrMeta"],
+  });
+  const tab = await newTab;
+  await expect(tab.locator("header")).toHaveClass("opening");
+  await tab.reload({ waitUntil: "domcontentloaded" });
+  await expectDirectSearch(tab);
+});
+
+test("a new window with copied session storage still gets an intro", async ({
+  page,
+}) => {
+  await page.goto("/?review");
+  const popup = page.waitForEvent("popup");
+  await page.evaluate(() => {
+    window.open("./", "_blank");
+  });
+  const tab = await popup;
+  await expect(tab.locator("header")).toHaveClass("opening");
+  await tab.reload({ waitUntil: "domcontentloaded" });
   await expectDirectSearch(tab);
 });
 
@@ -105,7 +137,7 @@ test("opening examples first leads directly to search", async ({ page }) => {
 
 test("blocked browser storage keeps search accessible", async ({ page }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(window, "localStorage", {
+    Object.defineProperty(window, "sessionStorage", {
       get() {
         throw new DOMException("Storage disabled", "SecurityError");
       },
